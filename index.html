@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Suma · gastos de la casa</title>
-<meta name="description" content="Suma: anote los gastos de la casa, vea en qué se va el dinero y aprenda a ahorrar. Creado por RonHack14.">
-<meta name="author" content="RonHack14">
+<meta name="description" content="Suma: anote los gastos de la casa, vea en qué se va el dinero y aprenda a ahorrar. Creado por RonHack14®.">
+<meta name="author" content="RonHack14®">
 <meta name="theme-color" content="#F7F4EE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -240,6 +240,11 @@ html[data-modo="facil"] .dona .leyenda{ width:100%; gap:8px; font-size:1rem; }
 .firma{ display:flex; align-items:center; justify-content:center; gap:10px; color:var(--tenue); font-size:.9rem; padding:6px 0; }
 .firma svg{ width:28px; height:28px; }
 .firma b{ color:var(--texto); }
+.firma-nombre{ background:none; border:0; padding:4px 2px; font-weight:700; color:var(--texto); text-decoration:underline; text-decoration-color:var(--ac); text-underline-offset:3px; font-size:inherit; }
+.firma-nombre sup{ font-size:.65em; margin-left:1px; }
+button.cab-marca{ background:none; border:0; padding:0; text-align:left; color:inherit; cursor:pointer; }
+.logo-pres{ width:72px; height:72px; }
+.fila-txt small b,.paso-guia p b,.fila-txt small span b{ display:inline; font-size:inherit; overflow:visible; white-space:normal; }
 .paso-guia{ display:flex; gap:14px; padding:12px 0; border-bottom:1px solid var(--linea); }
 .paso-guia:last-child{ border-bottom:0; }
 .paso-guia > span{ width:2.1rem; height:2.1rem; border-radius:12px; background:var(--ac); color:var(--ac-txt); display:grid; place-items:center; flex-shrink:0; font-weight:700; }
@@ -255,6 +260,10 @@ html[data-modo="facil"] .dona .leyenda{ width:100%; gap:8px; font-size:1rem; }
 .vista{ display:flex; flex-direction:column; gap:var(--gap); animation:entrar .25s ease; }
 @keyframes entrar{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition:none !important; } }
+
+.sec-tit{ font-size:.85rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--tenue); margin:10px 4px -4px; }
+html[data-modo="pro"] .sec-tit{ font-size:.72rem; margin:8px 2px -2px; }
+.vista > .sec-tit:first-child{ margin-top:0; }
 </style>
 </head>
 <body>
@@ -266,7 +275,7 @@ html[data-modo="facil"] .dona .leyenda{ width:100%; gap:8px; font-size:1rem; }
    Datos fijos, formatos y clasificación automática de gastos
    ===================================================================== */
 'use strict';
-const VERSION_APP = '2.0';
+const VERSION_APP = '2.2';
 
 const PAISES = [
   { id:'AR', nombre:'Argentina', moneda:'ARS', simbolo:'$', locale:'es-AR', dec:2 },
@@ -381,6 +390,7 @@ const ICONOS = {
   lapiz:'<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
   alerta:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/>',
   libro:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   carrito:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/>',
   auto:'<rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 11l2-5h8l2 5"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>',
@@ -943,6 +953,7 @@ function render(navegando){
   if (v.montar) v.montar(r.param);
   pintarEstado();
   if (navegando) window.scrollTo(0, 0);
+  if (r.nombre === 'inicio' && !prefs.presentacionVista && !document.querySelector('.velo')) setTimeout(() => { if (!prefs.presentacionVista && !document.querySelector('.velo')) abrirPresentacion(); }, 400);
 }
 function pintarBarra(activa){
   let b = $('.barra');
@@ -958,7 +969,38 @@ function pintarEstado(){
   const s = estadoActual();
   e.className = 'estado ' + s.clase; e.innerHTML = `<i></i>${esc(s.txt)}`;
 }
-function firmaHTML(){ return `<div class="firma">${logoSVG()}<span>Creado por <b>RonHack14</b></span></div>`; }
+function firmaHTML(){ return `<div class="firma">${logoSVG()}<span>Creado por <button type="button" class="firma-nombre" data-redes aria-label="Ver las redes de RonHack14">RonHack14<sup>®</sup></button></span></div>`; }
+
+const REDES = [
+  { red:'Instagram', usuario:'@ronhack.14', url:'https://www.instagram.com/ronhack.14/', icono:'<path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>' },
+  { red:'X', usuario:'@RonHack14', url:'https://x.com/RonHack14', icono:'<path d="M6 5l12 14M18 5L6 19"/>' },
+  { red:'Telegram', usuario:'@RonHack02', url:'https://t.me/RonHack02', icono:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>' }
+];
+function abrirRedes(){
+  return abrirHoja({ titulo:'RonHack14®', texto:V('Creador de Suma. Toque una red para seguirlo:', 'Creador de Suma. Toca una red para seguirlo:'),
+    html:`<div class="lista">${REDES.map(r => `<a class="fila" href="${r.url}" target="_blank" rel="noopener"><span class="icono-grupo" style="background:var(--ac-suave);color:var(--ac-fuerte)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${r.icono}</svg></span><div class="fila-txt"><b>${r.red}</b><small>${r.usuario}</small></div><span class="chev">${ico('derecha')}</span></a>`).join('')}</div>`,
+    botones:[{ txt:'Cerrar', valor:null }] });
+}
+
+function abrirPresentacion(){
+  prefs.presentacionVista = true; guardarPrefs();
+  const fila = (icono, t, d) => `<div class="fila"><span class="icono-grupo" style="background:var(--ac-suave);color:var(--ac-fuerte)">${ico(icono)}</span><div class="fila-txt"><b style="white-space:normal">${t}</b><small style="white-space:normal">${d}</small></div></div>`;
+  return abrirHoja({ titulo:'¿Qué es Suma?',
+    html:`<div style="display:flex;justify-content:center">${logoSVG('logo-pres')}</div>
+      <div class="texto">${V('Suma es una app para anotar los gastos de la casa, ver en qué se va el dinero y ahorrar un poco cada mes. Usted anota, Suma ordena.', 'Suma es una app para anotar los gastos de la casa, ver en qué se va el dinero y ahorrar un poco cada mes. Tú anotas, Suma ordena.')}</div>
+      <b>Para empezar, 3 pasos</b>
+      <div class="lista">${fila('mas', '1. Anote cada gasto'.replace('Anote', V('Anote', 'Anota')), V('Toque el botón verde <b>+ Anotar</b> cada vez que pague algo. Suma elige el grupo solo.', 'Toca el botón verde <b>+</b> cada vez que pagues algo. Suma elige el grupo solo.'))}
+        ${fila('calendario', V('2. Marque los gastos fijos', '2. Marca los gastos fijos'), V('Alquiler, luz, cuotas: Suma le avisa antes de que venzan y calcula cuánto vienen.', 'Alquiler, luz, cuotas: Suma te avisa antes de que venzan y calcula cuánto vienen.'))}
+        ${fila('escudo', V('3. Arme su plan de ahorro', '3. Arma tu plan de ahorro'), V('En <b>Mi plan</b> anote sus ingresos y elija cuánto ahorrar por mes.', 'En <b>Ahorro</b> anota tus ingresos y elige cuánto ahorrar por mes.'))}</div>
+      <b>Los botones de abajo</b>
+      <div class="lista">${fila('inicio', 'Inicio', 'El resumen del mes.')}${fila('graficos', 'Gráficos', 'En qué se fue el dinero y cómo viene cada mes.')}${fila('mas', '+ Anotar', 'Para anotar un gasto.')}${fila('escudo', V('Mi plan', 'Ahorro'), 'Ingresos, ahorro, metas y aprender a ahorrar.')}${fila('mas3', 'Más', 'Lo que viene, todos los gastos, la familia, copias y ajustes.')}</div>
+      <p class="nota">${V('Todo queda guardado en su teléfono y funciona sin internet. Para volver a leer esto, toque el logo de Suma arriba en Inicio.', 'Todo queda guardado en tu dispositivo y funciona sin internet. Para volver a leer esto, toca el logo de Suma arriba en Inicio.')}</p>`,
+    botones:[{ txt:'¡Empezar!', valor:'ok', clase:'prim' }, { txt:'Ver la guía paso a paso', valor:'guia' }] }).then(r => { if (r === 'guia') ir('guia'); });
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-redes]')){ e.preventDefault(); abrirRedes(); }
+  else if (e.target.closest('[data-presentacion]')){ e.preventDefault(); abrirPresentacion(); }
+});
 function vacioHTML(icono, titulo, texto, extra){ return `<div class="vacio">${ico(icono)}<b>${esc(titulo)}</b><p>${texto}</p>${extra || ''}</div>`; }
 function selectorMes(id){
   const fut = vistaMes >= mesActual();
@@ -1210,7 +1252,7 @@ function ordenarGastos(arr){ return arr.slice().sort((a, b) => b.fecha.localeCom
 
 function cabeceraMarca(sub){
   const n = listaAvisos().length;
-  return `<header class="cab"><div class="cab-marca">${logoSVG()}<div><span class="marca-nombre">Suma</span><span class="marca-sub">${esc(sub)}</span></div></div>
+  return `<header class="cab"><button type="button" class="cab-marca" data-presentacion aria-label="¿Qué es Suma?">${logoSVG()}<div><span class="marca-nombre">Suma</span><span class="marca-sub">${esc(sub)}</span></div></button>
     <div class="cab-acc"><span id="estado" class="estado oculto"></span><a class="btn-ico" href="#avisos" aria-label="Avisos${n ? ' (' + n + ' nuevos)' : ''}">${ico('campana')}${n ? '<span class="punto"></span>' : ''}</a></div></header>`;
 }
 
@@ -1487,10 +1529,10 @@ VISTAS.mas = {
     const ap = { claro:'Claro', oscuro:'Oscuro', auto:'Automático' }[prefs.apariencia] || '';
     const fj = fijosActivos(), pend = fj.filter(i => !i.pagadoEsteMes);
     const hechas = LECCIONES.filter(l => (prefs.lecciones || {})[l.id]).length;
-    return `<div class="lista">${filaMenu('#gastos', 'lista', 'Todos mis gastos', datos.gastos.length + ' anotados')}${filaMenu('#viene', 'calendario', 'Lo que viene', fj.length ? (pend.length ? pend.length + (pend.length === 1 ? ' gasto fijo por pagar' : ' gastos fijos por pagar') : 'Todo pagado este mes') : 'Gastos fijos y recordatorios')}${filaMenu('#ingresos', 'subida', 'Ingresos', 'Sueldo, jubilación y otros')}${filaMenu('#ahorros', 'escudo', 'Movimientos de ahorro', datos.ahorros.length + ' anotados')}</div>
-      <div class="lista">${filaMenu('#aprender', 'libro', 'Aprender a ahorrar', hechas + ' de ' + LECCIONES.length + ' lecciones')}${filaMenu('#hormiga', 'cubiertos', 'Gastos hormiga', 'Lo chico que suma mucho')}${filaMenu('#calc', 'ajustes', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más')}</div>
-      <div class="lista">${filaMenu('#hogar', 'personas', 'Mi hogar', est)}${filaMenu('#grupos', 'etiquetas', 'Grupos y palabras', V('Cambie nombres y enséñele palabras', 'Nombres, colores y palabras'))}${filaMenu('#respaldo', 'nube', 'Copia de seguridad', resp)}</div>
-      <div class="lista">${filaMenu('#ajustes', 'ajustes', 'Ajustes', 'Modo ' + (prefs.modo === 'pro' ? 'Pro' : 'Fácil') + ' · ' + ap + ' · ' + pais().moneda)}${filaMenu('#avisos', 'campana', 'Avisos', listaAvisos().length ? listaAvisos().length + ' para revisar' : 'Nada pendiente')}${filaMenu('#guia', 'info', 'Guía de uso', V('Cómo usar Suma paso a paso', 'Cómo usar Suma'))}</div>
+    return `<h2 class="sec-tit">Mis cuentas</h2><div class="lista">${filaMenu('#gastos', 'lista', 'Todos mis gastos', datos.gastos.length + ' anotados')}${filaMenu('#viene', 'calendario', 'Lo que viene', fj.length ? (pend.length ? pend.length + (pend.length === 1 ? ' gasto fijo por pagar' : ' gastos fijos por pagar') : 'Todo pagado este mes') : 'Gastos fijos y recordatorios')}${filaMenu('#ingresos', 'subida', 'Ingresos', 'Sueldo, jubilación y otros')}${filaMenu('#ahorros', 'escudo', 'Movimientos de ahorro', datos.ahorros.length + ' anotados')}</div>
+      <h2 class="sec-tit">Aprender a ahorrar</h2><div class="lista">${filaMenu('#aprender', 'libro', 'Lecciones', hechas + ' de ' + LECCIONES.length + ' lecciones leídas')}${filaMenu('#hormiga', 'cubiertos', 'Gastos hormiga', 'Lo chico que suma mucho')}${filaMenu('#calc', 'calc', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más')}</div>
+      <h2 class="sec-tit">Mi hogar y mis datos</h2><div class="lista">${filaMenu('#hogar', 'personas', 'Mi hogar', est)}${filaMenu('#grupos', 'etiquetas', 'Grupos y palabras', V('Cambie nombres y enséñele palabras', 'Nombres, colores y palabras'))}${filaMenu('#respaldo', 'nube', 'Copia de seguridad', resp)}</div>
+      <h2 class="sec-tit">La app</h2><div class="lista">${filaMenu('#ajustes', 'ajustes', 'Ajustes', 'Modo ' + (prefs.modo === 'pro' ? 'Pro' : 'Fácil') + ' · ' + ap + ' · ' + pais().moneda)}${filaMenu('#avisos', 'campana', 'Avisos', listaAvisos().length ? listaAvisos().length + ' para revisar' : 'Nada pendiente')}${filaMenu('#guia', 'info', 'Guía de uso', V('Cómo usar Suma paso a paso', 'Cómo usar Suma'))}</div>
       ${firmaHTML()}<p class="nota" style="text-align:center">Suma ${VERSION_APP}</p>`;
   }
 };
@@ -1862,7 +1904,7 @@ function pintarBienvenida(){
         ${opcion('copia', 'subir', 'Tengo una copia de seguridad', V('Para recuperar sus gastos de otro teléfono.', 'Para recuperar tus gastos de otro dispositivo.'))}</div>`}`;
   }
   app.innerHTML = `<div class="bienvenida">${h}${firmaHTML()}</div>`;
-  const terminar = () => { prefs.bienvenida = true; guardarPrefs(); registrarMiembro(); invitacion = null; ir('inicio', true); render(true); aviso(V('¡Listo! Ya puede anotar su primer gasto.', '¡Listo! Ya puedes anotar tu primer gasto.'), 'exito'); };
+  const terminar = () => { prefs.bienvenida = true; guardarPrefs(); registrarMiembro(); invitacion = null; ir('inicio', true); render(true); };
   const on = (id, fn) => { const e = $('#' + id); if (e) e.onclick = fn; };
   on('b-atras', () => { pasoB--; pintarBienvenida(); });
   $$('#b-modo button').forEach(x => x.onclick = () => { prefs.modo = x.dataset.v; prefs.letra = prefs.modo === 'pro' ? 'normal' : 'grande'; guardarPrefs(); pintarBienvenida(); });
@@ -2109,7 +2151,7 @@ VISTAS.plan = {
       ${metas.length ? `<div class="lista">${metas.map(m => { const pr = progresoMeta(m); return `<a class="fila" href="#meta/${encodeURIComponent(m.id)}"><span class="icono-grupo" style="background:var(--ac-suave);color:var(--ac-fuerte)">${ico(m.icono || 'escudo')}</span><div class="fila-txt"><b>${esc(m.nombre)}</b><div class="barra-prog" style="margin:6px 0 4px"><span style="width:${Math.max(2, pr.pct)}%"></span></div><small>${dineroMon(pr.valor, m.moneda, { dec:0 })} de ${dineroMon(m.monto, m.moneda, { dec:0 })}${pr.porMes ? ' · ' + dineroMon(pr.porMes, m.moneda, { dec:0 }) + ' por mes' : ''}</small></div><b class="num">${fmtNum(pr.pct, 0)}%</b></a>`; }).join('')}</div>` : `<p class="nota">${V('Una meta (vacaciones, un arreglo, un regalo) ayuda a ahorrar con ganas.', 'Una meta (vacaciones, un arreglo, un regalo) ayuda a ahorrar con ganas.')}</p>`}</section>
       ${fondo && !hayFondo ? `<section class="tarjeta ambar" style="display:flex;flex-direction:column;gap:8px"><h2>Fondo para imprevistos</h2><p class="nota" style="color:var(--amb-txt)">${V('Se recomienda tener guardados unos 3 meses de gastos para urgencias. Para su casa serían unos', 'Se recomienda tener guardados unos 3 meses de gastos para urgencias. Para tu casa serían unos')} <b class="num">${dinero(fondo, { dec:0 })}</b>.</p><button class="btn chico" type="button" id="pl-fondo" style="align-self:flex-start">Crear esta meta</button></section>` : ''}`;
     return esteMes + progreso + eleccion + ahorros + metasHTML + tarjetaSalud() +
-      `<div class="lista">${filaMenu('#aprender', 'libro', 'Aprender a ahorrar', 'Lecciones cortas, paso a paso')}${filaMenu('#hormiga', 'cubiertos', 'Gastos hormiga', 'Lo chico que suma mucho')}${filaMenu('#calc', 'ajustes', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más')}</div>`;
+      `<div class="lista">${filaMenu('#aprender', 'libro', 'Aprender a ahorrar', 'Lecciones cortas, paso a paso')}${filaMenu('#hormiga', 'cubiertos', 'Gastos hormiga', 'Lo chico que suma mucho')}${filaMenu('#calc', 'calc', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más')}</div>`;
   },
   montar(){
     const guardarPlan = pl => { datos.config.plan = pl; guardar(); render(true); aviso(V('Meta de ahorro guardada. ¡Vamos!', 'Meta de ahorro guardada. ¡Vamos!'), 'exito'); };
@@ -2268,7 +2310,7 @@ VISTAS.aprender = {
     const hechas = LECCIONES.filter(l => (prefs.lecciones || {})[l.id]).length;
     return `<section class="tarjeta acento"><div style="opacity:.9">${V('Su avance', 'Tu avance')}</div><div class="grande">${hechas} de ${LECCIONES.length}</div><div class="barra-prog" style="background:rgba(255,255,255,.25);margin-top:8px"><span style="width:${Math.max(3, hechas / LECCIONES.length * 100)}%;background:var(--ac-txt)"></span></div><p style="opacity:.92;font-size:.95rem;margin-top:8px">${V('Lecciones cortas de 1 minuto. Vaya a su ritmo.', 'Lecciones cortas de 1 minuto. A tu ritmo.')}</p></section>
       <div class="lista">${LECCIONES.map((l, i) => { const ok = (prefs.lecciones || {})[l.id]; return `<a class="fila" href="#leccion/${l.id}"><span class="icono-grupo" style="background:${ok ? 'var(--ac)' : 'var(--ac-suave)'};color:${ok ? 'var(--ac-txt)' : 'var(--ac-fuerte)'}">${ok ? ico('check') : `<b>${i + 1}</b>`}</span><div class="fila-txt"><b>${esc(l.titulo)}</b><small>${esc(l.resumen)}</small></div><span class="chev">${ico('derecha')}</span></a>`; }).join('')}</div>
-      <div class="lista">${filaMenu('#hormiga', 'cubiertos', 'Mis gastos hormiga', 'Con tus números'.replace('tus', V('sus', 'tus')))}${filaMenu('#calc', 'ajustes', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más')}</div>
+      <div class="lista">${filaMenu('#hormiga', 'cubiertos', 'Mis gastos hormiga', 'Con tus números'.replace('tus', V('sus', 'tus')))}${filaMenu('#calc', 'calc', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más')}</div>
       <p class="nota">Información general para ordenar la economía de la casa. No es asesoramiento financiero.</p>`;
   }
 };
