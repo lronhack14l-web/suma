@@ -333,7 +333,7 @@ html[data-grande] .fila:has(> div[style*="text-align:right"]) > .fila-txt{ flex:
    Datos fijos, formatos y clasificación automática de gastos
    ===================================================================== */
 'use strict';
-const VERSION_APP = '2.3';
+const VERSION_APP = '2.4';
 
 const PAISES = [
   { id:'AR', nombre:'Argentina', moneda:'ARS', simbolo:'$', locale:'es-AR', dec:2 },
@@ -1015,10 +1015,12 @@ function ruta(){ const h = decodeURIComponent(location.hash.replace(/^#\/?/, '')
 function ir(destino, reemplazar){ if (reemplazar) location.replace('#' + destino); else location.hash = destino; }
 const PESTANAS = ['inicio', 'graficos', 'anotar', 'plan', 'mas'];
 let rutaPrevia = ruta().nombre;
+let desdeRuta = '';
 window.addEventListener('hashchange', () => {
   const r = ruta().nombre, a = PESTANAS.indexOf(rutaPrevia), b = PESTANAS.indexOf(r);
   document.documentElement.dataset.dir = (a >= 0 && b >= 0 && a !== b) ? (b > a ? 'izq' : 'der') : '';
   if (r === 'inicio') vistaMes = mesActual();
+  if (r !== rutaPrevia) desdeRuta = rutaPrevia;
   rutaPrevia = r; renderPendiente = false; render(true);
 });
 let toque = null;
@@ -1047,7 +1049,7 @@ function render(navegando){
   if (!navegando && v.formulario && $('#app .vista')){ renderPendiente = true; return; }
   aplicarApariencia();
   const app = $('#app');
-  const cab = v.cabecera ? v.cabecera(r.param) : `<header class="cab-titulo">${v.atras ? `<a class="btn-ico" href="#${v.atras}" aria-label="Volver">${ico('atras')}</a>` : ''}<h1>${esc(typeof v.titulo === 'function' ? v.titulo(r.param) : v.titulo)}</h1></header>`;
+  const cab = v.cabecera ? v.cabecera(r.param) : `<header class="cab-titulo">${v.atras ? `<a class="btn-ico" href="#${typeof v.atras === 'function' ? v.atras() : v.atras}" aria-label="Volver">${ico('atras')}</a>` : ''}<h1>${esc(typeof v.titulo === 'function' ? v.titulo(r.param) : v.titulo)}</h1></header>`;
   app.innerHTML = cab + `<main class="vista">${v.html(r.param)}</main>`;
   pintarBarra(v.nav || r.nombre);
   if (navegando) limpiarAvisosViejos();
@@ -1379,7 +1381,7 @@ function ordenarGastos(arr){ return arr.slice().sort((a, b) => b.fecha.localeCom
 function cabeceraMarca(sub){
   const n = listaAvisos().length;
   return `<header class="cab"><button type="button" class="cab-marca" data-presentacion aria-label="¿Qué es Suma?">${logoSVG()}<div><span class="marca-nombre">Suma</span><span class="marca-sub">${esc(sub)}</span></div></button>
-    <div class="cab-acc"><span id="estado" class="estado oculto"></span><a class="btn-ico" href="#avisos" aria-label="Avisos${n ? ' (' + n + ' nuevos)' : ''}">${ico('campana')}${n ? '<span class="punto"></span>' : ''}</a></div></header>`;
+    <div class="cab-acc"><span id="estado" class="estado oculto"></span>${prefs.modo === 'pro' ? `<a class="btn-ico" href="#calculadora" aria-label="Abrir la calculadora" title="Calculadora">${ico('calc')}</a>` : ''}<a class="btn-ico" href="#avisos" aria-label="Avisos${n ? ' (' + n + ' nuevos)' : ''}">${ico('campana')}${n ? '<span class="punto"></span>' : ''}</a></div></header>`;
 }
 
 function tarjetaViene(max){
@@ -1403,7 +1405,8 @@ VISTAS.inicio = {
     const hayAnterior = delMes(ant).length > 0, antHasta = hastaDia(ant, dia), dif = total - antHasta;
     if (!datos.gastos.length){
       return `<section class="tarjeta">${vacioHTML('subida', V('Todavía no anotó ningún gasto', 'Todavía no anotaste ningún gasto'), V('Cada vez que pague algo, anótelo acá. En pocos días va a ver en qué se va el dinero de la casa.', 'Cada vez que pagues algo, anótalo acá. En pocos días vas a ver en qué se va el dinero de la casa.'))}
-        <a class="btn prim grande" href="#anotar">${ico('mas')} ${V('Anotar mi primer gasto', 'Anotar mi primer gasto')}</a></section>
+        <a class="btn prim grande" href="#anotar">${ico('mas')} ${V('Anotar mi primer gasto', 'Anotar mi primer gasto')}</a>
+        <a class="btn" href="#calculadora" style="margin-top:10px">${ico('calc')} Calculadora</a></section>
         <section class="tarjeta"><div class="t-cab"><h2>${V('¿Cómo empiezo?', '¿Cómo empiezo?')}</h2><a href="#guia">Ver la guía</a></div><p class="nota">${V('Suma ordena solo sus gastos en grupos (súper, farmacia, servicios…). Si alguno queda mal, lo cambia y Suma aprende.', 'Suma ordena solos tus gastos en grupos (súper, farmacia, servicios…). Si alguno queda mal, lo cambias y Suma aprende.')}</p></section>`;
     }
     let comp;
@@ -1434,6 +1437,7 @@ VISTAS.inicio = {
     const top = pg.slice(0, 4), max = top.length ? top[0].total : 1;
     return `<section class="tarjeta acento"><div style="font-size:1rem;opacity:.9">Gastado en ${nombreMes(mes, false)}</div><div class="grande num" style="margin:4px 0 8px">${dinero(total)}</div><p style="font-size:.95rem;opacity:.92;line-height:1.4">${comp}</p></section>
       <a class="btn prim grande" href="#anotar" style="background:var(--sup);color:var(--ac);border:2px solid var(--ac)">${ico('mas')} Anotar un gasto</a>
+      <a class="btn" href="#calculadora">${ico('calc')} Calculadora</a>
       ${tarjetaViene(3)}${tarjetaPlanMini()}
       ${gm.length ? `<section class="tarjeta"><div class="t-cab"><h2>¿En qué se fue?</h2><a href="#graficos">Ver más</a></div>
         <div style="display:flex;flex-direction:column;gap:14px">${top.map(x => `<div><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">${iconoGrupo(x.g)}<b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.g.nombre)}</b><b class="num">${dinero(x.total)}</b></div><div class="barra-prog"><span style="width:${Math.max(3, (x.total / max) * 100)}%;background:${colorGrupo(x.g).graf}"></span></div></div>`).join('')}</div></section>` : ''}
@@ -2614,7 +2618,7 @@ function mostrarExprCalc(e){
 }
 async function guardarCalc(){ try { await escribirClave('calcHist', calc.hist || []); await escribirClave('calcMem', calc.mem); } catch (e){ /* */ } }
 VISTAS.calculadora = {
-  titulo:'Calculadora', atras:'calc', nav:'plan',
+  titulo:'Calculadora', atras:() => desdeRuta === 'inicio' ? 'inicio' : 'calc', nav:'plan',
   html(){
     return `      <section class="tarjeta" style="display:flex;flex-direction:column;gap:10px">
         <div class="calc-pantalla" aria-live="polite"><span class="mem" id="cc-mem"></span><span class="expr" id="cc-expr"></span><span class="res num" id="cc-res">0</span></div>
