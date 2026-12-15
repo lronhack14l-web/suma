@@ -1,9 +1,9 @@
-// Suma · creado por RonHack14® — funciona sin conexión
+// Suma · creado por [RonHack14]® — funciona sin conexión
 const PREFIJO = 'suma-';
-const CACHE = PREFIJO + 'df7648c0ba';
+const CACHE = PREFIJO + '11ea0b4f9f';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './icon-180.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(cache =>
     cache.match(e.request, { ignoreSearch: true }).then(guardado => {
-      const deRed = fetch(e.request).then(resp => {
+      const deRed = fetch(e.request.url, { cache: 'no-cache' }).then(resp => {
         if (resp && resp.ok) cache.put(e.request, resp.clone());
         return resp;
       }).catch(() => guardado || cache.match('./index.html'));
