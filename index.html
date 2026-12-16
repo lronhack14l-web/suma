@@ -344,6 +344,25 @@ html[data-apariencia="oscuro"] .sec-tit.t-amb{ color:var(--g2); }
 .info-app li i{ width:7px; height:7px; border-radius:50%; flex-shrink:0; transform:translateY(-1px); }
 .privacidad{ display:flex; gap:8px; align-items:flex-start; font-size:.85rem; color:var(--suave); line-height:1.45; }
 .privacidad .ico{ width:1.05rem; height:1.05rem; flex-shrink:0; color:var(--ac); margin-top:2px; }
+
+.conv{ display:flex; flex-direction:column; gap:10px; }
+.conv .conv-caja input{ font-size:1.6rem; }
+.conv-cot{ display:flex; align-items:center; gap:6px; align-self:center; font-size:.9rem; color:var(--suave); background:var(--sup2); border:1px solid var(--borde); border-radius:999px; padding:4px 6px 4px 12px; }
+.conv-cot .ico{ width:1.1rem; height:1.1rem; color:var(--ac); }
+.conv-cot input{ width:6.5em; font:inherit; font-weight:700; color:var(--texto); background:var(--campo); border:1px solid var(--campo-borde); border-radius:999px; padding:6px 10px; text-align:right; min-width:0; }
+
+.conv-par{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; column-gap:10px; row-gap:8px; }
+.conv-par label{ font-weight:700; min-width:1.6em; }
+.conv-par select{ min-width:0; width:100%; }
+.conv-par .btn-ico{ grid-column:3; grid-row:1 / span 2; color:var(--ac); }
+.conv-tipo{ display:flex; flex-direction:column; gap:6px; }
+.conv-fuente{ text-align:center; margin-top:-4px; font-size:.82rem; }
+.enlace{ background:none; border:0; padding:0; color:var(--ac); font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; }
+.conv-fuente.estimado{ color:var(--amb-txt); background:var(--amb-suave); border-radius:10px; padding:6px 10px; margin-top:0; }
+html[data-apariencia="oscuro"] .conv-fuente.estimado{ color:var(--amb); }
+.conv-cot label, .conv-cot span{ white-space:nowrap; }
+.conv-cot{ max-width:100%; flex-wrap:wrap; justify-content:center; row-gap:4px; }
+.conv-cot input{ width:5.5em; }
 </style>
 </head>
 <body>
@@ -355,7 +374,9 @@ html[data-apariencia="oscuro"] .sec-tit.t-amb{ color:var(--g2); }
    Datos fijos, formatos y clasificación automática de gastos
    ===================================================================== */
 'use strict';
-const VERSION_APP = '2.5';
+const VERSION_APP = '2.6';
+const EDICION = 'app';
+const URL_APP = 'https://lronhack14l-web.github.io/suma/';
 
 const PAISES = [
   { id:'AR', nombre:'Argentina', moneda:'ARS', simbolo:'$', locale:'es-AR', dec:2 },
@@ -471,6 +492,7 @@ const ICONOS = {
   alerta:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
   calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/>',
+  intercambio:'<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>',
   candado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   libro:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   carrito:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/>',
@@ -664,7 +686,7 @@ function normalizarDatos(d){
   return r;
 }
 
-const BD_NOMBRE = 'suma', BD_TIENDA = 'datos', CLAVE_LOCAL = 'suma:';
+const BD_NOMBRE = EDICION === 'local' ? 'suma-sin-conexion' : 'suma', BD_TIENDA = 'datos', CLAVE_LOCAL = EDICION === 'local' ? 'suma-sin-conexion:' : 'suma:';
 let bd = null;
 function abrirBD(){
   return new Promise((res, rej) => {
@@ -1074,7 +1096,7 @@ function render(navegando){
   const app = $('#app');
   const cab = v.cabecera ? v.cabecera(r.param) : `<header class="cab-titulo">${v.atras ? `<a class="btn-ico" href="#${typeof v.atras === 'function' ? v.atras() : v.atras}" aria-label="Volver">${ico('atras')}</a>` : ''}<h1>${esc(typeof v.titulo === 'function' ? v.titulo(r.param) : v.titulo)}</h1></header>`;
   app.innerHTML = cab + `<main class="vista">${v.html(r.param)}</main>`;
-  pintarBarra(v.nav || r.nombre);
+  pintarBarra((typeof v.nav === 'function' ? v.nav() : v.nav) || r.nombre);
   if (navegando) limpiarAvisosViejos();
   if (v.montar) v.montar(r.param);
   pintarEstado();
@@ -1111,13 +1133,16 @@ function pintarEstado(){
   e.className = 'estado ' + s.clase; e.innerHTML = `<i></i>${esc(s.txt)}`;
 }
 function firmaHTML(conAyuda){ return `<div class="firma">${logoSVG()}<div class="firma-txt"><span>Creado por <button type="button" class="firma-nombre" data-redes aria-label="Ver las redes de RonHack14">[RonHack14]<sup>®</sup></button></span>${conAyuda ? `<small>${V('Toque mi nombre para ver mis redes', 'Toca mi nombre para ver mis redes')}</small>` : ''}</div></div>`; }
-function privacidadTxt(){ return V('Suma no recolecta información personal: no tiene publicidad ni estadísticas, y no envía sus datos a ningún servidor del creador. Todo lo que anota queda guardado en su teléfono y, si la conecta, en la planilla de Google que usted elija. [RonHack14]® no ve ni recibe nada de lo que se carga en la app.', 'Suma no recolecta información personal: no tiene publicidad ni estadísticas, y no envía tus datos a ningún servidor del creador. Todo lo que anotas queda guardado en tu dispositivo y, si la conectas, en la planilla de Google que elijas. [RonHack14]® no ve ni recibe nada de lo que se carga en la app.'); }
+function privacidadTxt(){
+  if (EDICION === 'local') return V('Suma no recolecta información personal: no tiene publicidad ni estadísticas, y esta versión no se conecta a internet ni a ninguna planilla. Todo lo que anota queda guardado solo en su teléfono. [RonHack14]® no ve ni recibe nada de lo que se carga en la app.', 'Suma no recolecta información personal: no tiene publicidad ni estadísticas, y esta versión no se conecta a internet ni a ninguna planilla. Todo lo que anotas queda guardado solo en tu dispositivo. [RonHack14]® no ve ni recibe nada de lo que se carga en la app.');
+  return V('Suma no recolecta información personal: no tiene publicidad ni estadísticas, y no envía sus datos a ningún servidor del creador. Todo lo que anota queda guardado en su teléfono y, si la conecta, en la planilla de Google que usted elija. Para convertir monedas solo consulta el precio del día en DolarApi y ExchangeRate-API, sin mandar ningún dato suyo. [RonHack14]® no ve ni recibe nada de lo que se carga en la app.', 'Suma no recolecta información personal: no tiene publicidad ni estadísticas, y no envía tus datos a ningún servidor del creador. Todo lo que anotas queda guardado en tu dispositivo y, si la conectas, en la planilla de Google que elijas. Para convertir monedas solo consulta el precio del día en DolarApi y ExchangeRate-API, sin mandar ningún dato tuyo. [RonHack14]® no ve ni recibe nada de lo que se carga en la app.');
+}
 function infoAppHTML(){
   const s = vinculado() ? estadoActual() : null;
   const li = (color, t) => `<li><i style="background:${color}"></i><span>${t}</span></li>`;
   return `<div class="info-app"><p class="info-tit">Información de Suma</p><ul>
-    ${vinculado() ? li(s.clase === 'ok' ? 'var(--ac)' : 'var(--amb)', 'Planilla de Google: ' + (s.clase === 'ok' ? 'conectada y al día' + (sincro.ultima ? ' (' + fechaHora(sincro.ultima) + ')' : '') : esc(s.txt).toLowerCase())) : li('var(--tenue)', V('Planilla de Google: sin conectar. Todo queda en este teléfono.', 'Planilla de Google: sin conectar. Todo queda en este dispositivo.'))}
-    ${li('var(--ac)', V('Funciona sin internet: lo que anota se guarda en el teléfono.', 'Funciona sin internet: lo que anotas se guarda en el dispositivo.'))}
+    ${EDICION === 'local' ? li('var(--ac)', V('Versión sin conexión: no usa planilla ni internet, todo queda solo en este teléfono.', 'Versión sin conexión: no usa planilla ni internet, todo queda solo en este dispositivo.')) : vinculado() ? li(s.clase === 'ok' ? 'var(--ac)' : 'var(--amb)', 'Planilla de Google: ' + (s.clase === 'ok' ? 'conectada y al día' + (sincro.ultima ? ' (' + fechaHora(sincro.ultima) + ')' : '') : esc(s.txt).toLowerCase())) : li('var(--tenue)', V('Planilla de Google: sin conectar. Todo queda en este teléfono.', 'Planilla de Google: sin conectar. Todo queda en este dispositivo.'))}
+    ${EDICION === 'web' ? li('var(--ac)', V('Versión web: se abre con internet desde el navegador y lo que anota también queda guardado en este navegador.', 'Versión web: se abre con internet desde el navegador y lo que anotas también queda guardado en este navegador.')) : EDICION === 'local' ? '' : li('var(--ac)', V('Funciona sin internet: lo que anota se guarda en el teléfono.', 'Funciona sin internet: lo que anotas se guarda en el dispositivo.'))}
     ${li(prefs.ultimoRespaldo || vinculado() ? 'var(--ac)' : 'var(--amb)', 'Copia de seguridad: ' + (prefs.ultimoRespaldo ? 'última el ' + fechaHora(prefs.ultimoRespaldo) : (vinculado() ? 'la planilla guarda una copia por día' : 'todavía no hay ninguna')))}
     ${li('var(--tenue)', 'Versión ' + VERSION_APP + ' · se actualiza sola cuando hay una nueva')}</ul>
     <p class="privacidad">${ico('candado')}<span>${privacidadTxt()}</span></p></div>`;
@@ -1285,7 +1310,8 @@ function ingresoEsperado(mes){ mes = mes || mesActual(); return totalIngresos(me
 function promedioIngresos(n){ const v = mesesCompletos(n || 3).map(totalIngresos).filter(x => x > 0); return v.length ? promedio(v) : 0; }
 function promedioGastos(n){ const p = primerMes(); const v = mesesCompletos(n || 3).filter(m => p && m >= p).map(m => sumar(delMes(m))); return v.length ? promedio(v) : 0; }
 
-function cotizacion(){ return Number((datos.config.dolar || {}).valor) || 0; }
+function dolarAuto(){ const d = datos.config.dolar || {}; return !d.manual && EDICION !== 'local' && pais().moneda !== 'USD' && porDolar(pais().moneda) > 0; }
+function cotizacion(){ const d = datos.config.dolar || {}; return dolarAuto() ? porDolar(pais().moneda) : Number(d.valor) || 0; }
 function monedaLocalEsDolar(){ return pais().moneda === 'USD'; }
 function signo(a){ return a.tipo === 'retiro' ? -1 : 1; }
 function enLocal(a){ return a.moneda === 'USD' ? Number(a.monto) * (Number(a.cotizacion) || cotizacion()) : Number(a.monto); }
@@ -1705,7 +1731,7 @@ VISTAS.mas = {
     const fj = fijosActivos(), pend = fj.filter(i => !i.pagadoEsteMes);
     const hechas = LECCIONES.filter(l => (prefs.lecciones || {})[l.id]).length;
     return `<h2 class="sec-tit t-ac">Mis cuentas</h2><div class="lista grupo-ac">${filaMenu('#gastos', 'lista', 'Todos mis gastos', datos.gastos.length + ' anotados')}${filaMenu('#viene', 'calendario', 'Próximos vencimientos', fj.length ? (pend.length ? pend.length + (pend.length === 1 ? ' gasto fijo por pagar' : ' gastos fijos por pagar') : 'Todo pagado este mes') : 'Gastos fijos y recordatorios')}${filaMenu('#ingresos', 'subida', 'Ingresos', 'Sueldo, jubilación y otros')}${filaMenu('#ahorros', 'escudo', 'Movimientos de ahorro', datos.ahorros.length + ' anotados')}</div>
-      <h2 class="sec-tit t-amb">Aprender a ahorrar</h2><div class="lista grupo-amb">${filaMenu('#aprender', 'libro', 'Lecciones', hechas + ' de ' + LECCIONES.length + ' lecciones leídas', 'amb')}${filaMenu('#hormiga', 'cubiertos', 'Gastos hormiga', 'Lo chico que suma mucho', 'amb')}${filaMenu('#calc', 'calc', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más', 'amb')}</div>
+      <h2 class="sec-tit t-amb">Aprender a ahorrar</h2><div class="lista grupo-amb">${filaMenu('#aprender', 'libro', 'Lecciones', hechas + ' de ' + LECCIONES.length + ' lecciones leídas', 'amb')}${filaMenu('#hormiga', 'cubiertos', 'Gastos hormiga', 'Lo chico que suma mucho', 'amb')}${filaMenu('#calculadora', 'calc', 'Calculadora', 'Cuentas y convertir monedas', 'amb')}</div>
       <h2 class="sec-tit t-neu">La app</h2><div class="lista grupo-neu">${filaMenu('#ajustes', 'ajustes', 'Ajustes', 'Modo ' + (prefs.modo === 'pro' ? 'Pro' : 'Fácil') + ' · ' + ap + ' · ' + pais().moneda, 'neu')}${filaMenu('#avisos', 'campana', 'Avisos', listaAvisos().length ? listaAvisos().length + ' para revisar' : 'Nada pendiente', 'neu')}${filaMenu('#guia', 'info', 'Guía de uso', V('Cómo usar Suma paso a paso', 'Cómo usar Suma'), 'neu')}<div class="sub-tit">Dispositivos y datos</div>${filaMenu('#hogar', 'personas', 'Dispositivos conectados', est, 'neu')}${filaMenu('#grupos', 'etiquetas', 'Grupos y palabras', V('Cambie nombres y enséñele palabras', 'Nombres, colores y palabras'), 'neu')}${filaMenu('#respaldo', 'nube', 'Copia de seguridad', resp, 'neu')}</div>
       ${infoAppHTML()}${firmaHTML(true)}`;
   }
@@ -1824,7 +1850,7 @@ VISTAS.grupo = {
 function formularioConexion(){
   return abrirHoja({ titulo:'Conectar mi planilla', icono:'nube',
     texto:V('Pegue los dos datos que obtuvo al preparar su planilla de Google (están en la guía de instalación).', 'Pega los dos datos que obtuviste al preparar tu planilla de Google (están en la guía de instalación).'),
-    html:`<div class="campo"><label for="c-url">Dirección de la app (termina en /exec)</label><input class="entrada" id="c-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    html:`<div class="campo"><label for="c-url">Dirección de la app (termina en /exec)</label><input class="entrada" id="c-url" value="${esc(EDICION === 'web' && window.SUMA_URL || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="campo"><label for="c-clave">Clave</label><input class="entrada" id="c-clave" placeholder="La clave de crearClaveApp" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div id="c-error" class="mensaje amb oculto" role="alert"></div>`,
     botones:[{ txt:'Conectar', clase:'prim', valor:true, antes:velo => intentarConectar(velo, $('#c-url', velo).value, $('#c-clave', velo).value) }, { txt:'Cancelar', valor:false }] });
 }
@@ -1864,7 +1890,10 @@ VISTAS.hogar = {
   titulo:'Dispositivos conectados', atras:'mas', nav:'mas', formulario:true,
   html(){
     const conectado = vinculado(), s = estadoActual();
-    return `${conectado ? `<section class="tarjeta" style="display:flex;flex-direction:column;gap:12px"><div class="t-cab" style="margin:0"><h2>Planilla de Google</h2><span id="estado" class="estado"></span></div>
+    const secLocal = `<section class="tarjeta" style="display:flex;flex-direction:column;gap:12px"><h2>Versión sin conexión</h2>
+        <p class="nota" style="font-size:.95rem">${V('Esta versión de Suma no se conecta a ninguna planilla ni a internet: todo queda guardado solo en este teléfono. Si algún día quiere compartirla con su familia, descargue una copia de seguridad y restáurela en la versión con planilla.', 'Esta versión de Suma no se conecta a ninguna planilla ni a internet: todo queda guardado solo en este dispositivo. Si algún día quieres compartirla con tu familia, descarga una copia de seguridad y restáurala en la versión con planilla.')}</p>
+        <button class="btn" type="button" id="h-respaldo">${ico('escudo')} Ir a Copia de seguridad</button></section>`;
+    return `${EDICION === 'local' ? secLocal : conectado ? `<section class="tarjeta" style="display:flex;flex-direction:column;gap:12px"><div class="t-cab" style="margin:0"><h2>Planilla de Google</h2><span id="estado" class="estado"></span></div>
         <p class="nota" style="font-size:.95rem">${V('Sus gastos se guardan en este teléfono y en su planilla. Funciona aunque no haya internet: cuando vuelve la conexión, se envía todo solo.', 'Tus gastos se guardan en este dispositivo y en tu planilla. Funciona sin internet: cuando vuelve la conexión, se envía todo solo.')}</p>
         <p class="nota">Última sincronización: <b>${sincro.ultima ? fechaHora(sincro.ultima) : '—'}</b></p>
         ${errorSincro && errorSincro !== 'conflicto' ? `<div class="mensaje amb">${esc(errorSincro)}</div>` : ''}
@@ -1881,11 +1910,12 @@ VISTAS.hogar = {
   },
   montar(){
     const on = (id, fn) => { const e = $('#' + id); if (e) e.onclick = fn; };
+    on('h-respaldo', () => ir('respaldo'));
     on('h-conectar', async () => { if (await formularioConexion()) render(true); });
     on('h-enlace', async () => { if (await formularioEnlace()) render(true); });
     on('h-sinc', () => sincronizar('manual'));
     on('h-invitar', async () => {
-      const link = location.origin + location.pathname + '#conectar=' + codificar({ u:dispositivo.url, c:dispositivo.clave });
+      const link = (EDICION === 'web' ? URL_APP : location.origin + location.pathname) + '#conectar=' + codificar({ u:dispositivo.url, c:dispositivo.clave });
       const r = await abrirHoja({ titulo:'Invitar a alguien del hogar', icono:'enlace',
         texto:V('Mándele este enlace por WhatsApp o correo. Al tocarlo, Suma se abre y queda conectado a la misma planilla.<br><br><b>Importante:</b> el enlace incluye la clave de su planilla. Compártalo solo con personas de su casa.', 'Mándale este enlace por WhatsApp o correo. Al tocarlo, Suma se abre y queda conectado a la misma planilla.<br><br><b>Importante:</b> el enlace incluye la clave de tu planilla. Compártelo solo con personas de tu casa.'),
         botones:(navigator.share ? [{ txt:'Compartir', valor:'compartir', clase:'prim' }] : []).concat([{ txt:'Copiar enlace', valor:'copiar', clase:navigator.share ? '' : 'prim' }, { txt:'Cerrar', valor:null }]) });
@@ -2049,9 +2079,9 @@ VISTAS.guia = {
       ['Marque los gastos fijos', 'Marca los gastos fijos', V('Al anotar el alquiler, la luz o una cuota, marque <b>Es un gasto fijo</b>. En <b>Más → Próximos vencimientos</b> Suma le muestra cuánto viene el mes próximo (aproximado, redondeado para arriba) y le avisa antes.', 'Al anotar alquiler, luz o cuotas, marca <b>Es un gasto fijo</b>. En <b>Más → Próximos vencimientos</b> ves el estimado del mes próximo y los avisos.')],
       ['Recordatorios en el calendario', 'Recordatorios en el calendario', V('Toque un gasto fijo y luego <b>Recordatorio en el calendario</b>. Suma le muestra qué se va a agregar, el día y la hora, y solo se guarda si usted lo confirma.', 'Toca un gasto fijo y luego <b>Recordatorio en el calendario</b>. Ves qué se agrega, el día y la hora, y solo se guarda si lo confirmas.')],
       ['Arme su plan de ahorro', 'Arma tu plan de ahorro', V('En <b>Mi plan</b> anote sus ingresos. Suma le dice cuánto puede ahorrar y usted elige cuánto: 5 %, 10 %, 12 % u otro monto.', 'En <b>Ahorro</b> anota tus ingresos. Suma te dice cuánto puedes ahorrar y eliges cuánto: 5 %, 10 %, 12 % u otro monto.')],
-      ['Ahorre en pesos o en dólares', 'Ahorra en tu moneda o en dólares', V('Cada vez que guarde dinero, toque <b>Anotar un ahorro</b> y elija la moneda. La cotización del dólar la carga usted a mano. Los gastos siempre quedan en su moneda.', 'Toca <b>Anotar un ahorro</b> y elige la moneda. La cotización del dólar la cargas a mano. Los gastos siempre quedan en tu moneda.')],
+      ['Ahorre en pesos o en dólares', 'Ahorra en tu moneda o en dólares', V('Cada vez que guarde dinero, toque <b>Anotar un ahorro</b> y elija la moneda. El precio del dólar se trae solo cada día, y si quiere lo cambia a mano. Los gastos siempre quedan en su moneda.', 'Toca <b>Anotar un ahorro</b> y elige la moneda. El precio del dólar se trae solo y lo puedes cambiar a mano. Los gastos siempre quedan en tu moneda.')],
       ['Ponga metas', 'Pon metas', V('Vacaciones, un arreglo, un fondo para imprevistos: con una meta Suma le dice cuánto separar por mes.', 'Vacaciones, un arreglo, un fondo para imprevistos: Suma calcula cuánto separar por mes.')],
-      ['Aprenda a ahorrar', 'Aprende a ahorrar', V('En <b>Mi plan → Aprender a ahorrar</b> hay lecciones de 1 minuto, sus gastos hormiga y calculadoras (cuotas, plazo fijo, dólares).', 'En <b>Ahorro → Aprender a ahorrar</b> hay lecciones de 1 minuto, gastos hormiga y calculadoras.')],
+      ['Aprenda a ahorrar', 'Aprende a ahorrar', V('En <b>Mi plan → Aprender a ahorrar</b> hay lecciones de 1 minuto y sus gastos hormiga. En <b>Calculadora</b> puede hacer cuentas con memoria y convertir monedas con el precio del día.', 'En <b>Ahorro → Aprender a ahorrar</b> hay lecciones de 1 minuto y gastos hormiga. En <b>Calculadora</b> haces cuentas con memoria y conviertes monedas con el precio del día.')],
       ['Corregir o borrar', 'Corregir o borrar', V('En <b>Más → Todos mis gastos</b> toque uno para corregirlo o borrarlo. Si se equivoca, aparece el botón <b>Deshacer</b>.', 'En <b>Más → Todos mis gastos</b> toca uno para corregirlo o borrarlo. Siempre tienes <b>Deshacer</b>.')],
       ['Compártalo con su familia', 'Compártelo con tu familia', V('En <b>Más → Dispositivos conectados</b> puede conectar una planilla de Google e invitar a otras personas con un enlace. Todos anotan y ven lo mismo, y funciona sin internet.', 'En <b>Más → Dispositivos conectados</b> conectas una planilla de Google e invitas a otros con un enlace. Funciona sin internet.')],
       ['Copia y empezar de cero', 'Copia y empezar de cero', V('En <b>Más → Copia de seguridad</b> descarga un archivo con todo, lo restaura, o borra todo para empezar de cero.', 'En <b>Más → Copia de seguridad</b> descargas, restauras o borras todo para empezar de cero.')],
@@ -2087,9 +2117,9 @@ function pintarBienvenida(){
   } else {
     h = `<button class="btn-ico" type="button" id="b-atras" aria-label="Volver">${ico('atras')}</button><h1>${invitacion ? V('Unirse al hogar', 'Unirte al hogar') : V('¿Dónde guardamos sus gastos?', '¿Dónde guardamos tus gastos?')}</h1>
       ${invitacion ? `<p class="nota" style="font-size:1.05rem">${V('Le enviaron una invitación para anotar los gastos de su hogar. Toque el botón para conectarse.', 'Te enviaron una invitación para anotar los gastos de tu hogar. Toca el botón para conectarte.')}</p><div id="b-error" class="mensaje amb oculto" role="alert"></div><button class="btn prim grande" type="button" id="b-unirse">${ico('enlace')} ${V('Unirme', 'Unirme')}</button><button class="btn" type="button" id="b-sin">${V('Mejor empezar sin conectar', 'Empezar sin conectar')}</button>`
-      : `<div style="display:flex;flex-direction:column;gap:10px">${opcion('local', 'inicio', V('Solo en este teléfono', 'Solo en este dispositivo'), V('Para empezar ya. Después puede conectar una planilla.', 'Para empezar ya. Luego puedes conectar una planilla.'))}
-        ${opcion('planilla', 'nube', 'En mi planilla de Google', V('Para usarla en varios teléfonos o con su familia.', 'Para usarla en varios dispositivos o en familia.'))}
-        ${opcion('enlace', 'enlace', 'Me pasaron un enlace', V('Alguien de su hogar ya usa Suma y lo invitó.', 'Alguien de tu hogar ya usa Suma y te invitó.'))}
+      : `<div style="display:flex;flex-direction:column;gap:10px">${opcion('local', 'inicio', EDICION === 'web' ? 'Solo en este navegador' : V('Solo en este teléfono', 'Solo en este dispositivo'), V('Para empezar ya. Después puede conectar una planilla.', 'Para empezar ya. Luego puedes conectar una planilla.'))}
+        ${EDICION === 'local' ? '' : `${opcion('planilla', 'nube', 'En mi planilla de Google', V('Para usarla en varios teléfonos o con su familia.', 'Para usarla en varios dispositivos o en familia.'))}
+        ${opcion('enlace', 'enlace', 'Me pasaron un enlace', V('Alguien de su hogar ya usa Suma y lo invitó.', 'Alguien de tu hogar ya usa Suma y te invitó.'))}`}
         ${opcion('copia', 'subir', 'Tengo una copia de seguridad', V('Para recuperar sus gastos de otro teléfono.', 'Para recuperar tus gastos de otro dispositivo.'))}</div>`}`;
   }
   app.innerHTML = `<div class="bienvenida">${h}${firmaHTML()}</div>`;
@@ -2127,7 +2157,8 @@ function pintarBienvenida(){
 
 const yaHabiaVersion = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 async function arrancar(){
-  const inv = leerEnlace(location.hash);
+  const inv = EDICION === 'local' ? null : leerEnlace(location.hash);
+  if (EDICION === 'web' && window.google && google.script && google.script.run) google.script.run.withSuccessHandler(u => { window.SUMA_URL = u; }).urlWeb();
   if (inv) history.replaceState(null, '', location.pathname + location.search);
   await cargarTodo();
   calcularSeparadores();
@@ -2143,7 +2174,7 @@ async function arrancar(){
   }
   render(true);
   if (vinculado()) sincronizar('apertura');
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').then(reg => {
+  if (EDICION !== 'web' && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').then(reg => {
     const avisarNueva = () => aviso(V('Hay una versión nueva de Suma.', 'Hay una versión nueva de Suma.'), 'info', { fijo:true, accion:{ txt:'Actualizar', fn:() => location.reload() } });
     reg.addEventListener('updatefound', () => { const w = reg.installing; if (!w) return; w.addEventListener('statechange', () => { if (w.state === 'activated' && yaHabiaVersion) avisarNueva(); }); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
@@ -2347,7 +2378,7 @@ async function cambiarDolar(){
     html:campoMonto('dl-valor', pais().simbolo, d.valor, '1 dólar =') + '<div id="dl-error" class="mensaje amb oculto"></div>',
     botones:[{ txt:'Guardar', clase:'prim', antes:v => { const n = leerNumero($('#dl-valor', v).value); if (!(n > 0)){ $('#dl-error', v).textContent = 'Escriba un número mayor que cero.'; $('#dl-error', v).classList.remove('oculto'); return false; } }, valor:v => leerNumero($('#dl-valor', v).value) }, { txt:'Cancelar', valor:null }] });
   if (!r) return;
-  datos.config.dolar = { valor:r, fecha:new Date().toISOString() }; guardar(); render(true); aviso('Cotización guardada.', 'exito');
+  datos.config.dolar = { valor:r, fecha:new Date().toISOString(), manual:true }; guardar(); render(true); aviso('Cotización guardada.', 'exito');
 }
 function tarjetaSalud(){
   const s = saludFinanciera(); if (!s.general) return '';
@@ -2381,13 +2412,13 @@ VISTAS.plan = {
       <div style="display:flex;justify-content:space-between"><span>En ${usdLocal ? 'dólares' : pais().moneda}</span><b class="num">${dinero(s.local)}</b></div>
       ${usdLocal ? '' : `<div style="display:flex;justify-content:space-between"><span>En dólares</span><b class="num">US$&nbsp;${fmtNum(s.usd, 2)}</b></div>
       ${cot && s.usd ? `<div style="display:flex;justify-content:space-between" class="nota"><span>Los dólares hoy valen aprox.</span><span class="num">${dinero(s.usd * cot, { dec:0 })}</span></div>` : ''}
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--linea)"><span class="nota">${cot ? `Dólar: <b class="num">${dinero(cot)}</b> · cargado ${fechaCorta(hoyISO(new Date(datos.config.dolar.fecha)))}` : 'Cotización del dólar sin cargar'}</span><button class="btn chico" type="button" id="pl-dolar">${cot ? 'Cambiar' : 'Cargar'}</button></div>`}</section>`;
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--linea)"><span class="nota">${cot ? (dolarAuto() ? `Dólar ${nombreTipo(pais().moneda, tipoDolar(pais().moneda)).toLowerCase()}: <b class="num">${dinero(cot)}</b> · actualizado ${cuandoTasa(prefs.tasas.fecha)}` : `Dólar: <b class="num">${dinero(cot)}</b> · puesto a mano el ${fechaCorta(hoyISO(new Date(datos.config.dolar.fecha)))}`) : 'Cotización del dólar sin cargar'}</span><button class="btn chico" type="button" id="pl-dolar">${cot ? 'Cambiar' : 'Cargar'}</button></div>`}</section>`;
     const metas = datos.metas.filter(m => !m.cerrada), fondo = fondoSugerido(), hayFondo = datos.metas.some(m => /imprevisto|emergencia/.test(normalizar(m.nombre)));
     const metasHTML = `<section><div class="t-cab"><h2 style="font-size:1.1rem">Metas</h2><a href="#meta/nueva">+ Nueva meta</a></div>
       ${metas.length ? `<div class="lista">${metas.map(m => { const pr = progresoMeta(m); return `<a class="fila" href="#meta/${encodeURIComponent(m.id)}"><span class="icono-grupo" style="background:var(--ac-suave);color:var(--ac-fuerte)">${ico(m.icono || 'escudo')}</span><div class="fila-txt"><b>${esc(m.nombre)}</b><div class="barra-prog" style="margin:6px 0 4px"><span style="width:${Math.max(2, pr.pct)}%"></span></div><small>${dineroMon(pr.valor, m.moneda, { dec:0 })} de ${dineroMon(m.monto, m.moneda, { dec:0 })}${pr.porMes ? ' · ' + dineroMon(pr.porMes, m.moneda, { dec:0 }) + ' por mes' : ''}</small></div><b class="num">${fmtNum(pr.pct, 0)}%</b></a>`; }).join('')}</div>` : `<p class="nota">${V('Una meta (vacaciones, un arreglo, un regalo) ayuda a ahorrar con ganas.', 'Una meta (vacaciones, un arreglo, un regalo) ayuda a ahorrar con ganas.')}</p>`}</section>
       ${fondo && !hayFondo ? `<section class="tarjeta ambar" style="display:flex;flex-direction:column;gap:8px"><h2>Fondo para imprevistos</h2><p class="nota" style="color:var(--amb-txt)">${V('Se recomienda tener guardados unos 3 meses de gastos para urgencias. Para su casa serían unos', 'Se recomienda tener guardados unos 3 meses de gastos para urgencias. Para tu casa serían unos')} <b class="num">${dinero(fondo, { dec:0 })}</b>.</p><button class="btn chico" type="button" id="pl-fondo" style="align-self:flex-start">Crear esta meta</button></section>` : ''}`;
     return esteMes + progreso + eleccion + ahorros + metasHTML + tarjetaSalud() +
-      `<div class="lista">${filaMenu('#aprender', 'libro', 'Aprender a ahorrar', 'Lecciones cortas, paso a paso')}${filaMenu('#hormiga', 'cubiertos', 'Gastos hormiga', 'Lo chico que suma mucho')}${filaMenu('#calc', 'calc', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más')}</div>`;
+      `<div class="lista">${filaMenu('#aprender', 'libro', 'Aprender a ahorrar', 'Lecciones cortas, paso a paso')}${filaMenu('#hormiga', 'cubiertos', 'Gastos hormiga', 'Lo chico que suma mucho')}${filaMenu('#calculadora', 'calc', 'Calculadora', 'Cuentas y convertir monedas')}</div>`;
   },
   montar(){
     const guardarPlan = pl => { datos.config.plan = pl; guardar(); render(true); aviso(V('Meta de ahorro guardada. ¡Vamos!', 'Meta de ahorro guardada. ¡Vamos!'), 'exito'); };
@@ -2548,7 +2579,7 @@ VISTAS.aprender = {
     const hechas = LECCIONES.filter(l => (prefs.lecciones || {})[l.id]).length;
     return `<section class="tarjeta acento"><div style="opacity:.9">${V('Su avance', 'Tu avance')}</div><div class="grande">${hechas} de ${LECCIONES.length}</div><div class="barra-prog" style="background:rgba(255,255,255,.25);margin-top:8px"><span style="width:${Math.max(3, hechas / LECCIONES.length * 100)}%;background:var(--ac-txt)"></span></div><p style="opacity:.92;font-size:.95rem;margin-top:8px">${V('Lecciones cortas de 1 minuto. Vaya a su ritmo.', 'Lecciones cortas de 1 minuto. A tu ritmo.')}</p></section>
       <div class="lista">${LECCIONES.map((l, i) => { const ok = (prefs.lecciones || {})[l.id]; return `<a class="fila" href="#leccion/${l.id}"><span class="icono-grupo" style="background:${ok ? 'var(--ac)' : 'var(--ac-suave)'};color:${ok ? 'var(--ac-txt)' : 'var(--ac-fuerte)'}">${ok ? ico('check') : `<b>${i + 1}</b>`}</span><div class="fila-txt"><b>${esc(l.titulo)}</b><small>${esc(l.resumen)}</small></div><span class="chev">${ico('derecha')}</span></a>`; }).join('')}</div>
-      <div class="lista">${filaMenu('#hormiga', 'cubiertos', 'Mis gastos hormiga', 'Con tus números'.replace('tus', V('sus', 'tus')))}${filaMenu('#calc', 'calc', 'Calculadoras', 'Cuotas, plazo fijo, dólares y más')}</div>
+      <div class="lista">${filaMenu('#hormiga', 'cubiertos', 'Mis gastos hormiga', 'Con tus números'.replace('tus', V('sus', 'tus')))}${filaMenu('#calculadora', 'calc', 'Calculadora', 'Cuentas y convertir monedas')}</div>
       <p class="nota">Información general para ordenar la economía de la casa. No es asesoramiento financiero.</p>`;
   }
 };
@@ -2585,53 +2616,137 @@ VISTAS.hormiga = {
   }
 };
 
-VISTAS.calc = {
-  titulo:'Calculadoras', atras:'plan', nav:'plan', formulario:true,
-  html(){
-    const sim = esc(pais().simbolo), cot = cotizacion(), mon = pais().moneda;
-    const ent = (id, et, val, suf) => `<div class="campo"><label for="${id}">${et}</label><div style="display:flex;align-items:center;gap:8px"><input class="entrada" id="${id}" inputmode="decimal" autocomplete="off" value="${val === undefined ? '' : esc(val)}">${suf ? `<span class="nota" style="white-space:nowrap">${suf}</span>` : ''}</div></div>`;
-    const res = id => `<div class="mensaje" id="${id}" style="display:block;line-height:1.5"></div>`;
-    const ayuda = (para, ej) => `<p class="ayuda-calc"><b>Para qué sirve:</b> ${para}<br><b>Ejemplo:</b> ${ej}</p>`;
-    return `<p class="nota" style="font-size:.98rem">${V('Cuentas rápidas para decidir mejor con su dinero. Cambie los números de ejemplo por los suyos y el resultado aparece solo.', 'Cuentas rápidas para decidir mejor con tu dinero. Cambia los números de ejemplo por los tuyos y el resultado aparece solo.')}</p>
-      <a class="tarjeta" href="#calculadora" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit"><span class="icono-grupo" style="background:var(--ac);color:var(--ac-txt)">${ico('calc')}</span><div class="fila-txt"><b style="white-space:normal">Calculadora</b><small style="white-space:normal">${V('Para sumar una lista de gastos o cualquier cuenta. Tiene memoria y guarda el historial con fecha y hora.', 'Para sumar una lista de gastos o cualquier cuenta. Tiene memoria y guarda el historial con fecha y hora.')}</small></div><span class="chev">${ico('derecha')}</span></a>
-      <section class="tarjeta" style="display:flex;flex-direction:column;gap:12px"><h2>Lo chico suma</h2>${ayuda(V('ver cuánto le cuesta en un mes y en un año un gasto chico que se repite.', 'ver cuánto te cuesta en un mes y en un año un gasto chico que se repite.'), 'un café de ' + sim + ' 3.000 todos los días.')}${ent('c1-m', 'Monto (' + sim + ')', '3000')}${segHTML('c1-f', [['1', 'Todos los días'], ['7', 'Una vez por semana']], '1')}${res('c1-r')}</section>
-      <section class="tarjeta" style="display:flex;flex-direction:column;gap:12px"><h2>Juntar para una meta</h2>${ayuda(V('saber cuánto separar cada mes para llegar a un monto en un tiempo.', 'saber cuánto separar cada mes para llegar a un monto en un tiempo.'), 'juntar ' + sim + ' 1.000.000 para las vacaciones en 10 meses.')}${ent('c2-m', '¿Cuánto quiero juntar? (' + sim + ')', '1.000.000')}${ent('c2-n', '¿En cuántos meses?', '10', 'meses')}${res('c2-r')}</section>
-      <section class="tarjeta" style="display:flex;flex-direction:column;gap:12px"><h2>Plazo fijo: ¿cuánto gano?</h2>${ayuda(V('un plazo fijo es dejar su dinero guardado en el banco por un tiempo, y el banco le paga un extra (el interés). Esta cuenta le dice cuánto ganaría. La tasa anual (TNA) se la informa el banco.', 'un plazo fijo es dejar tu dinero guardado en el banco por un tiempo, y el banco te paga un extra (el interés). Esta cuenta te dice cuánto ganarías. La tasa anual (TNA) te la informa el banco.'), 'dejar ' + sim + ' 500.000 a una tasa del 30 % anual durante 12 meses.')}${ent('c3-c', '¿Cuánto dejo? (' + sim + ')', '500.000')}${ent('c3-t', 'Tasa anual que da el banco (TNA)', '30', '%')}${ent('c3-n', '¿Por cuánto tiempo?', '12', 'meses')}${res('c3-r')}<p class="nota">Supone que cada 30 días se renueva todo con la misma tasa. La tasa real puede cambiar: es una estimación.</p></section>
-      ${monedaLocalEsDolar() ? '' : `<section class="tarjeta" style="display:flex;flex-direction:column;gap:12px"><h2>Pasar de dólares a ${mon} (o al revés)</h2>${ayuda(V('saber cuánto son unos dólares en ' + mon + ', o cuántos dólares compra con sus ' + mon + '. La cotización la escribe usted.', 'saber cuánto son unos dólares en ' + mon + ', o cuántos dólares compras con tus ' + mon + '. La cotización la escribes tú.'), '¿cuántos ' + mon + ' son 100 dólares?')}${ent('c4-m', 'Monto', '100')}${segHTML('c4-d', [['a', 'Dólares → ' + mon], ['b', mon + ' → dólares']], 'a')}${ent('c4-c', 'Cotización: 1 dólar =', cot ? fmtNum(cot) : '', sim)}${res('c4-r')}</section>`}
-      <section class="tarjeta" style="display:flex;flex-direction:column;gap:12px"><h2>¿Pagar de contado o en cuotas?</h2>${ayuda(V('cuando en un negocio le ofrecen pagar algo todo junto (de contado) o en cuotas, saber qué conviene. Con inflación, las cuotas del futuro valen menos, y a veces conviene más pagar en cuotas aunque sumen más.', 'cuando en un negocio te ofrecen pagar algo todo junto (de contado) o en cuotas, saber qué conviene. Con inflación, las cuotas del futuro valen menos, y a veces conviene más pagar en cuotas aunque sumen más.'), 'una heladera de ' + sim + ' 300.000 de contado, o 6 cuotas de ' + sim + ' 55.000.')}${ent('c5-p', 'Precio de contado (' + sim + ')', '300.000')}${ent('c5-n', 'Cantidad de cuotas', '6')}${ent('c5-q', 'Valor de cada cuota (' + sim + ')', '55.000')}${ent('c5-i', 'Inflación que espero por mes', '2', '%')}${res('c5-r')}</section>`;
-  },
-  montar(){
-    const n = id => { const e = $('#' + id); return e ? leerNumero(e.value) : NaN; };
-    const segV = id => { const b = $('#' + id + ' [aria-pressed="true"]'); return b ? b.dataset.v : ''; };
-    const put = (id, h) => { const e = $('#' + id); if (e) e.innerHTML = h; };
-    const calc = () => {
-      const m1 = n('c1-m'), f1 = +segV('c1-f') || 1;
-      put('c1-r', m1 > 0 ? `En un mes: <b class="num">${dinero(m1 * (f1 === 1 ? 30 : 4.345), { dec:0 })}</b><br>En un año: <b class="num">${dinero(m1 * (f1 === 1 ? 365 : 52), { dec:0 })}</b>` : 'Escriba un monto.');
-      const m2 = n('c2-m'), n2 = n('c2-n');
-      put('c2-r', m2 > 0 && n2 > 0 ? `Hay que separar <b class="num">${dinero(redondearArriba(m2 / n2), { dec:0 })}</b> por mes.<br><span class="nota">Por semana: ${dinero(redondearArriba(m2 / n2 / 4.345), { dec:0 })}</span>` : 'Complete monto y meses.');
-      const c3 = n('c3-c'), t3 = n('c3-t'), n3 = n('c3-n');
-      if (c3 > 0 && t3 >= 0 && n3 > 0){ const tem = t3 / 100 * 30 / 365, fin = c3 * Math.pow(1 + tem, n3), un = c3 * tem; put('c3-r', `En 30 días ganaría <b class="num">${dinero(un, { dec:0 })}</b>.<br>A los ${fmtNum(n3, 0)} meses tendría <b class="num">${dinero(fin, { dec:0 })}</b> (ganancia: ${dinero(fin - c3, { dec:0 })}).`); } else put('c3-r', 'Complete capital, tasa y plazo.');
-      const m4 = n('c4-m'), c4 = n('c4-c'), d4 = segV('c4-d');
-      if ($('#c4-r')) put('c4-r', m4 > 0 && c4 > 0 ? (d4 === 'a' ? `US$ ${fmtNum(m4, 2)} = <b class="num">${dinero(m4 * c4)}</b>` : `${dinero(m4)} = <b class="num">US$ ${fmtNum(m4 / c4, 2)}</b>`) : 'Complete monto y cotización.');
-      const p5 = n('c5-p'), n5 = n('c5-n'), q5 = n('c5-q'), i5 = n('c5-i');
-      if (p5 > 0 && n5 > 0 && q5 > 0 && i5 >= 0){
-        let vp = 0; for (let k = 1; k <= Math.round(n5); k++) vp += q5 / Math.pow(1 + i5 / 100, k);
-        const total = q5 * Math.round(n5), mejor = vp < p5;
-        put('c5-r', `En cuotas se paga en total <b class="num">${dinero(total, { dec:0 })}</b>, que hoy equivalen a <b class="num">${dinero(vp, { dec:0 })}</b>.<br>${mejor ? `<b>Conviene en cuotas</b> (ahorra aprox. ${dinero(p5 - vp, { dec:0 })}).` : `<b>Conviene de contado</b> (ahorra aprox. ${dinero(vp - p5, { dec:0 })}).`}`);
-      } else put('c5-r', 'Complete los cuatro datos.');
-    };
-    const guardados = prefs.calcValores || {};
-    $$('#app input').forEach(i => { if (guardados[i.id] !== undefined) i.value = guardados[i.id]; });
-    $$('#app .seg').forEach(s => { const g = guardados[s.id]; if (g !== undefined) $$('button', s).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === g)); });
-    let t; const recordar = () => { clearTimeout(t); t = setTimeout(() => { const o = {}; $$('#app input').forEach(i => o[i.id] = i.value); $$('#app .seg').forEach(s => { const b = $('[aria-pressed="true"]', s); if (b) o[s.id] = b.dataset.v; }); prefs.calcValores = o; guardarPrefs(); }, 400); };
-    $$('#app input').forEach(i => { i.addEventListener('input', calc); i.addEventListener('input', recordar); });
-    $$('#app .seg button').forEach(b => b.addEventListener('click', () => setTimeout(recordar, 0)));
-    ['c1-f', 'c4-d'].forEach(id => { if ($('#' + id)) montarSeg(id, calc); });
-    calc();
-  }
-};
+const MONEDAS = [
+  ['ARS', 'Pesos argentinos', 'Peso argentino', '$'], ['USD', 'Dólares', 'Dólar', 'US$'], ['EUR', 'Euros', 'Euro', '€'], ['BRL', 'Reales', 'Real', 'R$'],
+  ['PYG', 'Guaraníes', 'Guaraní', '₲'], ['CLP', 'Pesos chilenos', 'Peso chileno', 'CLP$'], ['UYU', 'Pesos uruguayos', 'Peso uruguayo', '$U'], ['BOB', 'Bolivianos', 'Boliviano', 'Bs'],
+  ['PEN', 'Soles', 'Sol', 'S/'], ['COP', 'Pesos colombianos', 'Peso colombiano', 'COL$'], ['MXN', 'Pesos mexicanos', 'Peso mexicano', 'MX$'], ['VES', 'Bolívares', 'Bolívar', 'Bs.'],
+  ['CRC', 'Colones', 'Colón', '₡'], ['GTQ', 'Quetzales', 'Quetzal', 'Q'], ['DOP', 'Pesos dominicanos', 'Peso dominicano', 'RD$'], ['GBP', 'Libras', 'Libra', '£'], ['CAD', 'Dólares canadienses', 'Dólar canadiense', 'CA$']
+];
+const TIPOS_DOLAR = { ARS:[['oficial', 'Oficial'], ['blue', 'Blue'], ['cripto', 'Cripto']], VES:[['oficial', 'BCV'], ['paralelo', 'Paralelo']], BOB:[['oficial', 'Oficial'], ['paralelo', 'Paralelo']] };
+const DIRECTO_ARS = ['EUR', 'BRL', 'CLP', 'UYU'];
+const moneda = c => { const m = MONEDAS.find(x => x[0] === c) || [c, c, c, c]; return { cod:m[0], nombre:m[1], uno:m[2], sim:m[3] }; };
+function nombreMoneda(){ return moneda(pais().moneda).nombre.split(' ')[0]; }
+function tipoDolar(c){ c = c || 'ARS'; const t = ((prefs.conversion || {}).tipos || {})[c] || 'oficial'; return (TIPOS_DOLAR[c] || []).some(x => x[0] === t) ? t : 'oficial'; }
+function nombreTipo(c, t){ return ((TIPOS_DOLAR[c] || []).find(x => x[0] === t) || [, 'Oficial'])[1]; }
+function porDolar(c, tipo){
+  if (c === 'USD') return 1;
+  const t = prefs.tasas || {}, tp = tipo || tipoDolar(c);
+  const local = (t.locales || {})[c];
+  if (local){ const v = local[tp] || local.oficial; if (v > 0) return v; }
+  return (t.usd || {})[c] > 0 ? t.usd[c] : 0;
+}
+function precioPar(x, y){
+  const t = prefs.tasas || {};
+  if (x === y) return { valor:1, tipo:'directo' };
+  const usd = x === 'USD' ? y : y === 'USD' ? x : null;
+  if (usd){ const p = porDolar(usd); if (!p) return null; return { valor:x === 'USD' ? p : 1 / p, tipo:'directo', dolar:TIPOS_DOLAR[usd] ? usd : null }; }
+  const ars = x === 'ARS' ? y : y === 'ARS' ? x : null;
+  if (ars && DIRECTO_ARS.includes(ars) && ((t.arsDirecto || {})[ars] > 0)){ const p = t.arsDirecto[ars]; return { valor:x === 'ARS' ? 1 / p : p, tipo:'directo' }; }
+  const px = porDolar(x, 'oficial'), py = porDolar(y, 'oficial');
+  if (!px || !py) return null;
+  return { valor:py / px, tipo:'estimado' };
+}
+function cuandoTasa(f){ const d = new Date(f), h = d.toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hour12:false }); return hoyISO(d) === hoyISO() ? 'hoy ' + h : fechaCorta(hoyISO(d)) + ' ' + h; }
+let pidiendoTasas = null;
+function actualizarTasas(forzar){
+  if (EDICION === 'local' || !navigator.onLine) return Promise.resolve(false);
+  const t = prefs.tasas || {};
+  if (!forzar && t.fecha && Date.now() - new Date(t.fecha).getTime() < 3600000) return Promise.resolve(false);
+  if (pidiendoTasas) return pidiendoTasas;
+  const pedir = u => fetch(u, { cache:'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)));
+  const tipoDe = d => { const c = String(d.casa || d.fuente || d.nombre || '').toLowerCase(); return /oficial|bcv/.test(c) ? 'oficial' : /blue/.test(c) ? 'blue' : /cripto/.test(c) ? 'cripto' : /paralelo|binance|libre/.test(c) ? 'paralelo' : c; };
+  const valorDe = d => Number(d.venta) || Number(d.promedio) || 0;
+  const leerLista = (lista, quedar) => { const o = {}; (Array.isArray(lista) ? lista : []).forEach(d => { const k = tipoDe(d || {}), v = valorDe(d || {}); if (v > 0 && quedar.includes(k)) o[k] = v; }); return o; };
+  pidiendoTasas = Promise.allSettled([pedir('https://dolarapi.com/v1/dolares'), pedir('https://dolarapi.com/v1/cotizaciones'), pedir('https://ve.dolarapi.com/v1/dolares'), pedir('https://bo.dolarapi.com/v1/dolares'), pedir('https://open.er-api.com/v6/latest/USD')]).then(([ar, co, ve, bo, er]) => {
+    const n = Object.assign({}, prefs.tasas || {}), loc = Object.assign({}, n.locales || {});
+    let ok = false;
+    if (ar.status === 'fulfilled'){ const o = leerLista(ar.value, ['oficial', 'blue', 'cripto']); if (o.oficial){ loc.ARS = o; ok = true; } }
+    if (co.status === 'fulfilled' && Array.isArray(co.value)){ const o = {}; co.value.forEach(d => { if (d && DIRECTO_ARS.includes(d.moneda) && valorDe(d) > 0) o[d.moneda] = valorDe(d); }); if (Object.keys(o).length){ n.arsDirecto = o; ok = true; } }
+    if (ve.status === 'fulfilled'){ const o = leerLista(ve.value, ['oficial', 'paralelo']); if (o.oficial){ loc.VES = o; ok = true; } }
+    if (bo.status === 'fulfilled'){ const o = leerLista(bo.value, ['oficial', 'paralelo']); if (o.oficial){ loc.BOB = o; ok = true; } }
+    if (er.status === 'fulfilled' && er.value && er.value.rates){ n.usd = er.value.rates; ok = true; }
+    if (ok){ n.locales = loc; n.fecha = new Date().toISOString(); prefs.tasas = n; guardarPrefs(); }
+    pidiendoTasas = null; return ok;
+  });
+  return pidiendoTasas;
+}
+function conversionHTML(){
+  const c = prefs.conversion || {}, de = c.de || (MONEDAS.some(m => m[0] === pais().moneda) && pais().moneda !== 'USD' ? pais().moneda : 'ARS'), a = c.a || (de === 'USD' ? 'ARS' : 'USD');
+  const opciones = sel => MONEDAS.map(m => `<option value="${m[0]}" ${m[0] === sel ? 'selected' : ''}>${esc(m[1])}</option>`).join('');
+  const D = moneda(de), A = moneda(a), conDolar = de === 'USD' ? a : a === 'USD' ? de : null, tipos = conDolar && EDICION !== 'local' ? TIPOS_DOLAR[conDolar] : null;
+  const caja = (id, m) => `<div class="campo"><label for="${id}">${esc(m.nombre)}</label><div class="monto-caja conv-caja"><span>${esc(m.sim)}</span><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${esc(m.nombre)}"></div></div>`;
+  return `<section class="tarjeta conv"><h2>Convertir monedas</h2>
+      <div class="conv-par"><label for="cv-de">De</label><select class="entrada" id="cv-de">${opciones(de)}</select>
+        <button class="btn-ico" type="button" id="cv-girar" aria-label="Dar vuelta">${ico('intercambio')}</button>
+        <label for="cv-a">A</label><select class="entrada" id="cv-a">${opciones(a)}</select></div>
+      ${tipos ? `<div class="conv-tipo"><span class="nota">Precio del dólar</span>${segHTML('cv-tipo', tipos, tipoDolar(conDolar))}</div>` : ''}
+      ${caja('cv-m1', D)}
+      <div class="conv-cot">${ico('intercambio')}<label for="cv-cot" id="cv-cot-et"></label><span id="cv-cot-sim"></span><input id="cv-cot" inputmode="decimal" autocomplete="off" placeholder="precio" aria-label="Precio"></div>
+      <p class="nota conv-fuente" id="cv-fuente"></p>
+      ${caja('cv-m2', A)}
+      <p class="nota" id="cv-pie"></p></section>`;
+}
+let relojConv = null;
+function montarConversion(){
+  const M1 = $('#cv-m1'), M2 = $('#cv-m2'), C = $('#cv-cot'); if (!M1) return;
+  const c = () => prefs.conversion || {};
+  const de = $('#cv-de').value, a = $('#cv-a').value, D = moneda(de), A = moneda(a), conDolar = de === 'USD' ? a : a === 'USD' ? de : null;
+  const guardarConv = o => { prefs.conversion = Object.assign({}, c(), o); guardarPrefs(); };
+  let ultimo = c().ultimo || 'm1';
+  if (c().m1 && c().de === de && c().a === a){ M1.value = c().m1; M2.value = c().m2 || ''; }
+  const par = () => {
+    const p = precioPar(de, a);
+    const fuerte = p ? (p.valor >= 1 ? D : A) : (de === 'USD' || de === 'EUR' ? D : A), debil = fuerte === D ? A : D;
+    const auto = p ? (fuerte === D ? p.valor : 1 / p.valor) : 0;
+    const clave = fuerte.cod + '>' + debil.cod + (conDolar ? ':' + tipoDolar(conDolar) : '');
+    return { p, fuerte, debil, auto, clave, manual:(c().manual || {})[clave] };
+  };
+  const pintarCot = () => {
+    const { p, fuerte, debil, auto, manual, clave } = par(), t = prefs.tasas || {};
+    $('#cv-cot-et').textContent = '1 ' + fuerte.uno.toLowerCase() + ' =';
+    $('#cv-cot-sim').textContent = debil.sim;
+    const v = manual || auto;
+    if (document.activeElement !== C) C.value = v ? fmtNum(v, v >= 100 ? 0 : v >= 1 ? 2 : 4) : '';
+    const f = $('#cv-fuente'), pie = $('#cv-pie');
+    f.classList.toggle('estimado', !manual && !!p && p.tipo === 'estimado');
+    if (manual) f.innerHTML = `Precio puesto a mano · <button type="button" class="enlace" id="cv-auto">${EDICION === 'local' ? 'Borrar' : 'Traer precio de hoy'}</button>`;
+    else if (p && p.tipo === 'estimado') f.innerHTML = `<b>Estimado</b>: calculado con el dólar oficial · ${cuandoTasa(t.fecha)}`;
+    else if (p && t.fecha) f.textContent = (conDolar && TIPOS_DOLAR[conDolar] ? 'Dólar ' + nombreTipo(conDolar, tipoDolar(conDolar)).toLowerCase() : 'Precio oficial') + ' · actualizado ' + cuandoTasa(t.fecha);
+    else f.textContent = EDICION === 'local' ? V('Escriba el precio para convertir.', 'Escribe el precio para convertir.') : (navigator.onLine ? 'Buscando el precio de hoy…' : V('Sin internet: escriba el precio a mano.', 'Sin internet: escribe el precio a mano.'));
+    pie.textContent = EDICION === 'local' ? V('Esta versión no usa internet: el precio lo escribe usted.', 'Esta versión no usa internet: el precio lo escribes tú.')
+      : (!manual && p && p.tipo === 'estimado') ? V(`No hay un precio publicado entre ${D.nombre.toLowerCase()} y ${A.nombre.toLowerCase()}: Suma lo calcula pasando por el dólar. Es una guía: en una casa de cambio el precio real puede ser distinto.`, `No hay un precio publicado entre ${D.nombre.toLowerCase()} y ${A.nombre.toLowerCase()}: Suma lo calcula pasando por el dólar. Es una guía: en una casa de cambio el precio real puede ser distinto.`)
+      : V('Los precios se traen solos de DolarApi y ExchangeRate-API. Son una referencia: en el banco o la casa de cambio pueden variar un poco. Si quiere, cambie el precio a mano.', 'Los precios se traen solos de DolarApi y ExchangeRate-API. Son una referencia: en el banco o la casa de cambio pueden variar un poco. Si quieres, cambia el precio a mano.');
+    const b = $('#cv-auto'); if (b) b.onclick = () => { const m = Object.assign({}, c().manual); delete m[clave]; guardarConv({ manual:m }); pintarCot(); recalcular(); actualizarTasas(true).then(ok => { if (ok){ pintarCot(); recalcular(); } }); };
+  };
+  const tasa = () => { const { fuerte } = par(), q = leerNumero(C.value); if (!(q > 0)) return 0; return fuerte === D ? q : 1 / q; };
+  const dec = (m, v) => v >= 100 || ['PYG', 'CLP', 'COP'].includes(m.cod) || Math.abs(v - Math.round(v)) < 0.005 ? 0 : 2;
+  const recalcular = () => {
+    const r = tasa(); if (!r) return;
+    if (ultimo === 'm1'){ const v = leerNumero(M1.value), x = v * r; M2.value = v > 0 ? fmtNum(x, dec(A, x)) : ''; }
+    else { const v = leerNumero(M2.value), x = v / r; M1.value = v > 0 ? fmtNum(x, dec(D, x)) : ''; }
+  };
+  const recordar = () => { clearTimeout(relojConv); relojConv = setTimeout(() => { if ($('#cv-m1') === M1) guardarConv({ de, a, m1:M1.value, m2:M2.value, ultimo }); }, 400); };
+  M1.addEventListener('input', () => { ultimo = 'm1'; recalcular(); recordar(); });
+  M2.addEventListener('input', () => { ultimo = 'm2'; recalcular(); recordar(); });
+  C.addEventListener('input', () => { recalcular(); recordar(); });
+  C.addEventListener('change', () => {
+    const q = leerNumero(C.value), { auto, clave } = par(), m = Object.assign({}, c().manual);
+    if (q > 0 && (!auto || Math.abs(q - auto) > auto * 0.0005)) m[clave] = q; else delete m[clave];
+    guardarConv({ manual:m }); pintarCot();
+  });
+  const prolijo = (e, m) => e.addEventListener('change', () => { const v = leerNumero(e.value); if (v > 0) e.value = fmtNum(v, v % 1 ? dec(m, v) : 0); });
+  prolijo(M1, D); prolijo(M2, A);
+  const rehacer = () => { clearTimeout(relojConv); const s = $('.conv'); if (!s) return; s.outerHTML = conversionHTML(); montarConversion(); };
+  $('#cv-de').onchange = e => { let na = a; if (e.target.value === a) na = de; guardarConv({ de:e.target.value, a:na, m1:'', m2:'' }); rehacer(); };
+  $('#cv-a').onchange = e => { let nd = de; if (e.target.value === de) nd = a; guardarConv({ de:nd, a:e.target.value, m1:'', m2:'' }); rehacer(); };
+  $('#cv-girar').onclick = () => { guardarConv({ de:a, a:de, m1:M2.value, m2:M1.value, ultimo:ultimo === 'm1' ? 'm2' : 'm1' }); rehacer(); };
+  if ($('#cv-tipo')) montarSeg('cv-tipo', v => { guardarConv({ tipos:Object.assign({}, c().tipos, { [conDolar]:v }) }); pintarCot(); recalcular(); });
+  pintarCot(); recalcular();
+  actualizarTasas().then(ok => { if (ok && $('#cv-m1') === M1){ pintarCot(); recalcular(); } });
+}
 
-const calc = { expr:'', listo:false, mem:0, hist:null };
+const calc = { expr:'', listo:false, mem:0, hist:null, origen:'' };
+function origenCalc(){ if (['inicio', 'plan', 'mas'].includes(desdeRuta)) calc.origen = desdeRuta; return calc.origen || 'mas'; }
 function evaluarCalc(e){
   const t = String(e).match(/\d+(?:\.\d*)?%?|\.\d+%?|[+−×÷]/g); if (!t) return NaN;
   const nums = [], ops = []; let espero = true, neg = false;
@@ -2661,13 +2776,13 @@ function mostrarExprCalc(e){
 }
 async function guardarCalc(){ try { await escribirClave('calcHist', calc.hist || []); await escribirClave('calcMem', calc.mem); } catch (e){ /* */ } }
 VISTAS.calculadora = {
-  titulo:'Calculadora', atras:() => desdeRuta === 'inicio' ? 'inicio' : 'calc', nav:'plan',
+  titulo:'Calculadora', atras:() => origenCalc(), nav:() => origenCalc(), formulario:true,
   html(){
     return `      <section class="tarjeta" style="display:flex;flex-direction:column;gap:10px">
         <div class="calc-pantalla" aria-live="polite"><span class="mem" id="cc-mem"></span><span class="expr" id="cc-expr"></span><span class="res num" id="cc-res">0</span></div>
         <div class="calc-teclas">${[['MC', 'm'], ['MR', 'm'], ['M+', 'm'], ['M−', 'm'], ['C', 'op'], ['⌫', 'op'], ['%', 'op'], ['÷', 'op'], ['7'], ['8'], ['9'], ['×', 'op'], ['4'], ['5'], ['6'], ['−', 'op'], ['1'], ['2'], ['3'], ['+', 'op'], ['0'], [SEP.dec, '', 'dec'], ['=', 'igual', '', 2]].map(k => `<button type="button" class="${k[1] || ''}" data-k="${k[2] || k[0]}" ${k[3] ? 'style="grid-column:span 2"' : ''} aria-label="${k[0] === '⌫' ? 'Borrar' : k[0]}">${k[0]}</button>`).join('')}</div></section>
-      <button class="btn chico" type="button" id="cc-ver-hist" style="align-self:center">${ico('lista')} Ver historial de cuentas</button>
-      <details class="tarjeta" id="cc-ayuda" ${(prefs.ayudas || {}).calculadora === false ? '' : 'open'}><summary style="font-weight:700;cursor:pointer">${ico('info', ' style="vertical-align:-4px;margin-right:6px;color:var(--ac)"')}¿Cómo se usa? <span class="nota" style="font-weight:400">(${V('toque para mostrar u ocultar', 'toca para mostrar u ocultar')})</span></summary>
+      <button class="btn chico" type="button" id="cc-ver-hist" style="align-self:center">${ico('lista')} <span id="cc-ver-txt">Ver historial de cuentas</span></button>
+      <details class="tarjeta" id="cc-ayuda" ${(prefs.ayudas || {}).calculadora === true ? 'open' : ''}><summary style="font-weight:700;cursor:pointer">${ico('info', ' style="vertical-align:-4px;margin-right:6px;color:var(--ac)"')}¿Cómo se usa la calculadora? <span class="nota" style="font-weight:400">(${V('toque para ver', 'toca para ver')})</span></summary>
         <div class="ayuda-calc" style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
           <p>${V('Sirve para sumar una lista de gastos o hacer cualquier cuenta, como una calculadora de bolsillo.', 'Sirve para sumar una lista de gastos o hacer cualquier cuenta, como una calculadora de bolsillo.')}</p>
           <p><b>La memoria</b> ${V('es un lugar para guardar un número mientras hace otras cuentas. Lo que tiene guardado se ve arriba a la izquierda («Memoria: …») y no se borra aunque cierre la app.', 'es un lugar para guardar un número mientras haces otras cuentas. Lo guardado se ve arriba a la izquierda («Memoria: …») y no se borra aunque cierres la app.')}</p>
@@ -2675,21 +2790,22 @@ VISTAS.calculadora = {
           <p><b>Ejemplo:</b> ${V('suma el súper (45.000 + 12.000 =) y toca M+. Después suma la farmacia (8.000 + 3.500 =) y toca M+ otra vez. La memoria ya tiene el total de los dos: 68.500. Toque MR para verlo.', 'sumas el súper (45.000 + 12.000 =) y tocas M+. Después sumas la farmacia (8.000 + 3.500 =) y tocas M+ otra vez. La memoria ya tiene el total de los dos: 68.500. Toca MR para verlo.')}</p>
           <p><b>El historial:</b> ${V('cada vez que toca <b>=</b>, la cuenta se guarda abajo con fecha y hora. Toque una cuenta para traer el resultado a la pantalla. El tachito borra solo esa cuenta; <b>Borrar todo</b> borra el historial completo.', 'cada vez que tocas <b>=</b>, la cuenta se guarda abajo con fecha y hora. Toca una cuenta para traer el resultado a la pantalla. El tachito borra solo esa cuenta; <b>Borrar todo</b> borra el historial completo.')}</p>
           <p><b>C</b> borra la cuenta que está escribiendo, <b>⌫</b> borra el último número y <b>%</b> calcula porcentajes (por ejemplo 1.000 + 10% = 1.100).</p></div></details>
-      <section id="cc-hist-sec"><div class="t-cab"><h2 style="font-size:1.1rem">Historial de cuentas</h2><button class="btn chico" type="button" id="cc-limpiar">${ico('basura')} Borrar todo</button></div><div class="lista calc-hist" id="cc-hist"><p class="nota" style="padding:12px 0">Cargando…</p></div></section>`;
+      ${conversionHTML()}`;
   },
   async montar(){
     if (calc.hist === null){ try { calc.hist = (await leerClave('calcHist')) || []; calc.mem = Number(await leerClave('calcMem')) || 0; } catch (e){ calc.hist = []; } }
-    if (ruta().nombre !== 'calculadora') return;
+    if (!['calculadora', 'calc'].includes(ruta().nombre)) return;
     const pintar = () => {
       $('#cc-expr').innerHTML = calc.listo ? '' : mostrarExprCalc(calc.expr);
       const v = evaluarCalc(calc.expr);
       $('#cc-res').textContent = calc.expr ? (isNaN(v) ? '0' : mostrarNumCalc(v)) : '0';
       $('#cc-mem').textContent = calc.mem ? 'Memoria: ' + mostrarNumCalc(calc.mem) : '';
-      const h = $('#cc-hist');
+      $('#cc-ver-txt').textContent = 'Ver historial de cuentas' + (calc.hist.length ? ' (' + calc.hist.length + ')' : '');
+      const h = $('#cc-hist'); if (!h) return;
       h.innerHTML = calc.hist.length ? calc.hist.slice().reverse().map((x, i) => { const k = calc.hist.length - 1 - i; return `<div class="fila"><button type="button" class="fila-txt" data-h="${k}" style="background:none;border:0;text-align:left;padding:0;color:inherit;cursor:pointer" aria-label="Usar el resultado ${mostrarNumCalc(x.r)}"><b class="num" style="white-space:normal">${mostrarExprCalc(x.e)} = ${mostrarNumCalc(x.r)}</b><small>${fechaHora(x.f)}</small></button><button type="button" class="btn-ico" data-borrar-h="${k}" aria-label="Borrar esta cuenta">${ico('basura')}</button></div>`; }).join('')
         : `<p class="nota" style="padding:12px 0">${V('Todavía no hizo ninguna cuenta.', 'Todavía no hiciste ninguna cuenta.')}</p>`;
       $$('#cc-hist [data-borrar-h]').forEach(b => b.onclick = () => { const k = +b.dataset.borrarH, x = calc.hist[k]; calc.hist.splice(k, 1); guardarCalc(); pintar(); aviso('Cuenta borrada.', '', { deshacer(){ calc.hist.splice(k, 0, x); guardarCalc(); pintar(); } }); });
-      $$('#cc-hist [data-h]').forEach(b => b.onclick = () => { const x = calc.hist[+b.dataset.h]; calc.expr = String(x.r); calc.listo = true; pintar(); aviso('Resultado cargado: ' + mostrarNumCalc(x.r), 'info'); });
+      $$('#cc-hist [data-h]').forEach(b => b.onclick = () => { const x = calc.hist[+b.dataset.h]; calc.expr = String(x.r); calc.listo = true; if (hojaActual) hojaActual.cerrar(); pintar(); aviso('Resultado cargado: ' + mostrarNumCalc(x.r), 'info'); });
     };
     const valorActual = () => { const v = evaluarCalc(calc.expr); return isNaN(v) ? 0 : v; };
     const tecla = k => {
@@ -2714,25 +2830,33 @@ VISTAS.calculadora = {
       pintar();
     };
     $$('.calc-teclas button').forEach(b => b.onclick = () => tecla(b.dataset.k));
-    $('#cc-ver-hist').onclick = () => $('#cc-hist-sec').scrollIntoView({ behavior:'smooth', block:'start' });
-    $('#cc-ayuda').addEventListener('toggle', e => { prefs.ayudas = Object.assign({}, prefs.ayudas, { calculadora:e.target.open }); guardarPrefs(); });
-    $('#cc-limpiar').onclick = async () => {
+    const limpiar = async () => {
       if (!calc.hist.length) return;
       if (!await confirmar('¿Borrar todo el historial?', `Se borran las <b>${calc.hist.length} cuentas</b> guardadas. La memoria no se toca. Si quiere borrar solo algunas, use el tachito de cada una.`.replace('quiere', V('quiere', 'quieres')), 'Sí, borrar todo', true, 'No')) return;
       calc.hist = []; guardarCalc(); pintar(); aviso('Historial borrado.', 'exito');
     };
+    $('#cc-ver-hist').onclick = () => {
+      abrirHoja({ titulo:'Historial de cuentas', icono:'lista', texto:V('Toque una cuenta para usar el resultado. El tachito borra solo esa.', 'Toca una cuenta para usar el resultado. El tachito borra solo esa.'),
+        html:`<div class="lista calc-hist" id="cc-hist"></div>${calc.hist.length ? `<button class="btn chico peligro" type="button" id="cc-limpiar" style="align-self:flex-start;margin-top:12px">${ico('basura')} Borrar todo</button>` : ''}`,
+        botones:[{ txt:'Cerrar', valor:false }] });
+      const b = $('#cc-limpiar'); if (b) b.onclick = limpiar;
+      pintar();
+    };
+    $('#cc-ayuda').addEventListener('toggle', e => { prefs.ayudas = Object.assign({}, prefs.ayudas, { calculadora:e.target.open }); guardarPrefs(); });
     if (!document.body.dataset.tecladoCalc){
       document.body.dataset.tecladoCalc = '1';
       document.addEventListener('keydown', e => {
-        if (ruta().nombre !== 'calculadora' || document.querySelector('.velo') || e.target.closest('input,textarea')) return;
+        if (!['calculadora', 'calc'].includes(ruta().nombre) || document.querySelector('.velo') || e.target.closest('input,textarea')) return;
         const mapa = { '+':'+', '-':'−', '*':'×', 'x':'×', '/':'÷', '%':'%', 'Enter':'=', '=':'=', 'Backspace':'⌫', 'Escape':'C', ',':'dec', '.':'dec' };
         const k = /^\d$/.test(e.key) ? e.key : mapa[e.key]; if (!k) return;
         e.preventDefault(); const b = $(`.calc-teclas [data-k="${k}"]`); if (b) b.click();
       });
     }
     pintar();
+    montarConversion();
   }
 };
+VISTAS.calc = VISTAS.calculadora;
 
 arrancar();
 
