@@ -1,6 +1,6 @@
 // Suma · creado por [RonHack14]® — funciona sin conexión
 const PREFIJO = 'suma-';
-const CACHE = PREFIJO + 'db301c5a3c';
+const CACHE = PREFIJO + '674a85a846';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
